@@ -10,6 +10,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 - Eight courses instead of one: Medicine I and II, Surgery I, Neurology, ENCIB, ENAM, EsSalud and Residentado (6,519 questions, 6,434 unique). Students still see only the courses of their account.
 - Support for the bank's newer explanation format, where each wrong option has a reason, key facts and the case in which it would be right. Older formats still work.
+- `BANQUEUNT_CURSOS` accepts `*` for every course in the bank. Production uses it, so new courses no longer need a deployment.
+- Connection guide for students, in Spanish (`docs/conectar.md`).
 - `scripts/excluidos.json`: optional list of bank files to leave out of the upload (empty for now).
 
 ### Changed

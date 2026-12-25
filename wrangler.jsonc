@@ -23,8 +23,9 @@
   // Clientes, grants y tokens OAuth (solo hashes y props cifradas): `npx wrangler kv namespace create OAUTH_KV`
   "kv_namespaces": [{ "binding": "OAUTH_KV", "id": "30e0ecfdde6f4d969084c11cf4f12ef2" }],
   "vars": {
-    // También decide qué cursos sube `npm run subir-banco`. Cada alumno ve solo los de su cuenta.
-    "BANQUEUNT_CURSOS": "med1_unt,med2_unt,cirugia_unt,neuro_unt,encib,enam,essalud,residentado",
+    // «*»: todos los cursos del banco, también los que se agreguen. También decide cuáles sube `npm run
+    // subir-banco`. Cada alumno ve solo los de su cuenta (mis_cursos() en Supabase).
+    "BANQUEUNT_CURSOS": "*",
     // Preguntas que cada alumno puede recibir al día
     "BANQUEUNT_TOPE_DIARIO": "300",
     // URL pública del Worker: identifica el recurso OAuth (/mcp) y el emisor de los tokens. Si cambia (p. ej.

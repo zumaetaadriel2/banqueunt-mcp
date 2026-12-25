@@ -3,7 +3,7 @@
 //   npm run subir-banco -- --simular          valida todo y muestra el plan, sin subir
 //   npm run subir-banco -- --remoto           al bucket de producción (requiere `npx wrangler login`)
 //   npm run subir-banco -- --remoto --borrar-formato-anterior   quita los archivos de la v0.2
-// Lee BANQUEUNT_DATA. Los cursos son los de BANQUEUNT_CURSOS en wrangler.jsonc, y scripts/excluidos.json
+// Lee BANQUEUNT_DATA. Los cursos son los de BANQUEUNT_CURSOS en wrangler.jsonc («*» = todos los de index.json), y scripts/excluidos.json
 // dice qué archivos no se suben. Valida cada pregunta con el esquema del servidor y se detiene sin subir
 // nada si alguna falla o si el índice está desfasado. El formato del bucket está en src/remoto/catalogo.ts.
 import { spawnSync } from 'node:child_process';
@@ -13,7 +13,7 @@ import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { IndiceBancos } from '../src/datos/esquema.js';
 import { CarpetaLocal } from '../src/datos/fuentes-node.js';
-import { leerCursos, rutaEnData } from '../src/datos/fuentes.js';
+import { leerCursos, rutaEnData, TODOS_LOS_CURSOS } from '../src/datos/fuentes.js';
 import {
   CLAVE_INDICE_V2,
   claveCatalogo,
@@ -90,7 +90,11 @@ const excluidos = JSON.parse(await readFile(new URL('./excluidos.json', import.m
 const errores: string[] = [];
 const fuente = new CarpetaLocal(carpeta, cursos, (m) => errores.push(m));
 const disponibles = await fuente.cursos();
-errores.push(...cursos.filter((c) => !disponibles.includes(c)).map((c) => `${c} no está en index.json.`));
+errores.push(
+  ...cursos
+    .filter((c) => c !== TODOS_LOS_CURSOS && !disponibles.includes(c))
+    .map((c) => `${c} no está en index.json.`),
+);
 
 const idsExcluidos = new Set<string>();
 for (const archivo of excluidos.archivos) {

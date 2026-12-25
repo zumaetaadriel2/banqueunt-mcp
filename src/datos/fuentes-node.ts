@@ -2,7 +2,14 @@ import { readFile } from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import type { Pregunta } from './esquema.js';
-import { CursoNoDisponible, FuenteIndexada, leerCursos, validarBanco, type FuenteBanco } from './fuentes.js';
+import {
+  CursoNoDisponible,
+  elegirCursos,
+  FuenteIndexada,
+  leerCursos,
+  validarBanco,
+  type FuenteBanco,
+} from './fuentes.js';
 
 // Fuentes que leen del disco: solo para la versión local (stdio). El Worker usa fuentes.ts.
 
@@ -25,7 +32,7 @@ export class MuestraLocal implements FuenteBanco {
 
   async cursos(): Promise<string[]> {
     const ids = new Set((await this.todas()).map((q) => q.categoriaId));
-    return this.habilitados.filter((c) => ids.has(c));
+    return elegirCursos(this.habilitados, [...ids]);
   }
 
   async preguntas(curso: string): Promise<Pregunta[]> {
