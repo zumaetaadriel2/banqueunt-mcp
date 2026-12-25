@@ -120,6 +120,9 @@ desfasado (corre antes `node builder_banco.js --reindex` en examen-pwa). El Work
 
 ## 10. Antes de abrirlo a los alumnos
 
+- **Captcha:** Supabase exige Turnstile para iniciar sesión. `TURNSTILE_SITE_KEY` en `wrangler.jsonc` es la misma
+  clave pública de la web, y en Cloudflare → **Turnstile** → el widget de BanqueUNT → **Hostname Management** tiene
+  que estar el dominio del Worker (`banqueunt-mcp.<algo>.workers.dev`). Si no, nadie puede conectarse.
 - **Límite de logins de Supabase:** todos los inicios de sesión le llegan desde las IPs de Cloudflare. En
   Supabase → **Authentication → Rate Limits**, revisa el de _sign-ins_ y súbelo si vas a tener muchos alumnos
   entrando a la vez. El Worker ya limita los fallos por correo (5) y por IP (20) cada 15 minutos.

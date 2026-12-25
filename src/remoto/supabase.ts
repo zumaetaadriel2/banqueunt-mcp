@@ -22,6 +22,9 @@ export interface SesionSupabase {
 /** Correo o contraseña incorrectos, cuenta sin confirmar o sesión que ya no se puede renovar */
 export class CredencialesInvalidas extends Error {}
 
+/** Supabase exige captcha (Auth › Bot and Abuse Protection) y el token faltaba, venció o no valió */
+export class CaptchaRechazado extends Error {}
+
 const RespuestaToken = (datos: unknown): SesionSupabase | undefined => {
   const d = datos as {
     access_token?: unknown;
@@ -53,8 +56,13 @@ export class ClienteSupabase {
     this.fetch = config.fetch ?? ((...args) => fetch(...args));
   }
 
-  iniciarSesion(email: string, password: string): Promise<SesionSupabase> {
-    return this.token('password', { email, password });
+  /** `captcha`: el token de Turnstile de la página, de un solo uso. Renovar la sesión no lo pide. */
+  iniciarSesion(email: string, password: string, captcha?: string): Promise<SesionSupabase> {
+    return this.token('password', {
+      email,
+      password,
+      ...(captcha ? { gotrue_meta_security: { captcha_token: captcha } } : {}),
+    });
   }
 
   renovar(refreshToken: string): Promise<SesionSupabase> {
@@ -82,7 +90,7 @@ export class ClienteSupabase {
 
   private async token(
     tipo: 'password' | 'refresh_token',
-    cuerpo: Record<string, string>,
+    cuerpo: Record<string, unknown>,
   ): Promise<SesionSupabase> {
     const r = await this.fetch(`${this.base}/auth/v1/token?grant_type=${tipo}`, {
       method: 'POST',
@@ -91,7 +99,11 @@ export class ClienteSupabase {
     });
     // 400: credenciales malas, correo sin confirmar o refresh token ya usado o revocado.
     // Un 401 es otra cosa (anon key mala o vencida): error de configuración, no del alumno.
-    if (r.status === 400) throw new CredencialesInvalidas();
+    if (r.status === 400) {
+      const { error_code } = (await r.json().catch(() => ({}))) as { error_code?: unknown };
+      if (error_code === 'captcha_failed') throw new CaptchaRechazado();
+      throw new CredencialesInvalidas();
+    }
     if (!r.ok) throw new Error(`Supabase respondió ${r.status} al iniciar sesión.`);
     const sesion = RespuestaToken(await r.json());
     if (!sesion) throw new Error('Supabase devolvió una sesión incompleta.');
