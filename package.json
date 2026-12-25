@@ -1,6 +1,6 @@
 {
   "name": "banqueunt-mcp",
-  "version": "0.2.1",
+  "version": "0.3.0",
   "description": "MCP server that exposes the BanqueUNT medical question bank to AI assistants",
   "type": "module",
   "bin": {

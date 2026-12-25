@@ -6,6 +6,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+## [0.3.0] - 2026-12-25
+
+Every BanqueUNT course is now available from the remote server.
+
 ### Added
 
 - Eight courses instead of one: Medicine I and II, Surgery I, Neurology, ENCIB, ENAM, EsSalud and Residentado (6,519 questions, 6,434 unique). Students still see only the courses of their account.
@@ -87,7 +91,8 @@ First public release: a local MCP server over stdio for the BanqueUNT medical qu
 - Tests with Vitest, including end-to-end tests with an in-memory MCP client that check no answer key, explanation or topic leaks before grading.
 - GitHub Actions CI (lint, typecheck, Prettier, build and tests on Node 22 and 24), README and MIT license.
 
-[Unreleased]: https://github.com/zumaetaadriel2/banqueunt-mcp/compare/v0.2.1...HEAD
+[Unreleased]: https://github.com/zumaetaadriel2/banqueunt-mcp/compare/v0.3.0...HEAD
+[0.3.0]: https://github.com/zumaetaadriel2/banqueunt-mcp/compare/v0.2.1...v0.3.0
 [0.2.1]: https://github.com/zumaetaadriel2/banqueunt-mcp/compare/v0.2.0...v0.2.1
 [0.2.0]: https://github.com/zumaetaadriel2/banqueunt-mcp/compare/v0.1.0...v0.2.0
 [0.1.0]: https://github.com/zumaetaadriel2/banqueunt-mcp/releases/tag/v0.1.0
