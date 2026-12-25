@@ -23,13 +23,18 @@
   // Clientes, grants y tokens OAuth (solo hashes y props cifradas): `npx wrangler kv namespace create OAUTH_KV`
   "kv_namespaces": [{ "binding": "OAUTH_KV", "id": "30e0ecfdde6f4d969084c11cf4f12ef2" }],
   "vars": {
-    "BANQUEUNT_CURSOS": "med2_unt",
+    // «*»: todos los cursos del banco, también los que se agreguen. También decide cuáles sube `npm run
+    // subir-banco`. Cada alumno ve solo los de su cuenta (mis_cursos() en Supabase).
+    "BANQUEUNT_CURSOS": "*",
     // Preguntas que cada alumno puede recibir al día
     "BANQUEUNT_TOPE_DIARIO": "300",
     // URL pública del Worker: identifica el recurso OAuth (/mcp) y el emisor de los tokens. Si cambia (p. ej.
     // a un dominio propio), los alumnos tienen que volver a conectar su cuenta. En local la pone .dev.vars
     // (http://127.0.0.1:8787).
     "BANQUEUNT_ORIGEN": "https://banqueunt-mcp.zumaetaadriel2.workers.dev",
+    // Captcha del login: la misma clave pública que TURNSTILE_SITE_KEY en config.js de examen-pwa. Supabase lo
+    // exige; el widget de Turnstile tiene que permitir el dominio de BANQUEUNT_ORIGEN. Vacía = sin captcha.
+    "TURNSTILE_SITE_KEY": "0x4AAAAAAG3BD2PFXfD-KCsy",
     "SUPABASE_URL": "https://uhzyztyrcylzyfgmsivx.supabase.co",
   },
   // Los valores no van en este archivo: en local, en .dev.vars; en producción, `npx wrangler secret put <NOMBRE>`

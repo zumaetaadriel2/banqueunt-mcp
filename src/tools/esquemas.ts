@@ -19,7 +19,14 @@ export const Explicacion = z.object({
   clave: z.string(),
   idea: z.string().optional(),
   correcta: z.string(),
-  alternativas: z.array(z.object({ letra: z.string(), motivo: z.string() })),
+  alternativas: z.array(
+    z.object({
+      letra: z.string(),
+      motivo: z.string(),
+      ficha: z.record(z.string(), z.string()).optional(),
+      seriaSi: z.string().optional(),
+    }),
+  ),
   descarte: z.string().optional(),
   recordar: z.array(z.string()),
   referencia: z.string().optional(),

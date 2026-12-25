@@ -4,7 +4,9 @@
 ![Node](https://img.shields.io/badge/node-%E2%89%A5%2022.13-339933)
 ![License](https://img.shields.io/badge/license-MIT-blue)
 
-An [MCP](https://modelcontextprotocol.io) server that connects the **BanqueUNT** medical question bank (1,400+ exam questions from the Universidad Nacional de Trujillo, Peru) to AI assistants such as Claude, Cursor and VS Code Copilot.
+An [MCP](https://modelcontextprotocol.io) server that connects the **BanqueUNT** medical question bank (Universidad Nacional de Trujillo, Peru) to AI assistants such as Claude, Cursor and VS Code Copilot.
+
+The remote server covers **every question in the [BanqueUNT web app](https://banqueunt.com), in all its courses**, except those that depend on an image: UNT courses such as Medicine, Surgery and Neurology, and the Peruvian national exams (ENCIB, ENAM, EsSalud and Residentado).
 
 Students can search questions, take mock exams, get graded with detailed explanations and track their weak topics, all from a chat with their favorite assistant. The server is built so the assistant **cannot see the answer key before grading**, so the practice stays honest.
 
@@ -39,13 +41,15 @@ Every tool declares an input and output schema with zod and returns `structuredC
 
 ## Use it remotely (BanqueUNT students)
 
+**[Guía paso a paso en español](docs/conectar.md)**
+
 The server is deployed on Cloudflare Workers. If you have a BanqueUNT account, you don't need to install anything: add this URL as a connector in your MCP client and sign in with your BanqueUNT email and password.
 
 ```text
 https://banqueunt-mcp.zumaetaadriel2.workers.dev/mcp
 ```
 
-- **Claude.ai** (web, desktop and mobile): Settings → Connectors → **Add custom connector** → paste the URL → Connect.
+- **Claude.ai** (web, desktop and mobile): Customize → Connectors → **Add custom connector** → paste the URL → Connect.
 - **Claude Code:** `claude mcp add --transport http banqueunt https://banqueunt-mcp.zumaetaadriel2.workers.dev/mcp`, then `/mcp` → `banqueunt` → Authenticate.
 - **Cursor, VS Code** and other clients that support remote MCP servers with OAuth: add it as a Streamable HTTP server with the same URL.
 
@@ -125,7 +129,7 @@ All settings are environment variables, passed through the `env` field of your c
 | Variable                | Default                                    | Description                                                                      |
 | ----------------------- | ------------------------------------------ | -------------------------------------------------------------------------------- |
 | `BANQUEUNT_DATA`        | _(unset: bundled sample)_                  | Path to a local bank folder containing `index.json`. File hashes are verified.   |
-| `BANQUEUNT_CURSOS`      | `med2_unt`                                 | Enabled courses, comma separated.                                                |
+| `BANQUEUNT_CURSOS`      | `med2_unt`                                 | Enabled courses, comma separated, or `*` for all.                                |
 | `BANQUEUNT_DB`          | `%LOCALAPPDATA%\banqueunt-mcp\progreso.db` | SQLite file for mock exams and progress (`~/.local/share/…` on Linux and macOS). |
 | `BANQUEUNT_TOPE_DIARIO` | _(unset: no limit)_                        | Maximum questions a user can receive per day (resets at midnight, Peru time).    |
 
@@ -163,7 +167,8 @@ tests/              Vitest: unit tests + end-to-end tests with a real MCP client
 ## Design decisions
 
 - **No answer leaks before grading.** Every pre-grading output goes through a single function, `aPreguntaPublica()`, which removes the key, the explanation and also the _topic_ (a topic such as "Digoxin toxicity" gives the answer away). Integration tests serialize the response of every tool and fail if any of that appears.
-- **Two explanation formats, one output.** The bank mixes an old `{correcta, descarte}` format with a richer one (key idea, why each option is wrong, what to remember, reference). Both are validated with a zod union and normalized into a single `Explicacion`.
+- **Several explanation formats, one output.** Older questions explain the wrong options in one paragraph; newer ones break each option down into why it is wrong, key facts and when it would be right. All are validated with zod and normalized into a single `Explicacion`.
+- **Fits the Workers free plan.** Each course is uploaded as a light catalog plus an explanations file that is read one question at a time with R2 range requests, so opening the largest course (about 3,000 questions) takes milliseconds of CPU.
 - **Deduplication.** The same question often appears in several exams. A signature over the normalized stem and sorted options (ported from the original app) keeps counts and mock exams free of repeats.
 - **Bank protection.** Searches return at most 20 questions per call, an optional daily cap limits how many questions a user can receive, and every call is logged (`npm run uso`) to spot bulk extraction.
 - **Async persistence interface.** `ProgresoRepo` is async so the local SQLite implementation and the planned Cloudflare D1 one share the same contract.
@@ -181,7 +186,7 @@ npm run uso -- 7    # calls and questions served per user in the last 7 days
 ## Roadmap
 
 - Test more clients (Cursor, ChatGPT, Gemini) against the remote server.
-- More courses (ENCIB, Residentado) and images.
+- Questions with images.
 - `npx banqueunt-mcp` on npm.
 
 ## License

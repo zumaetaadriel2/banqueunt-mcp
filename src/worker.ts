@@ -28,8 +28,14 @@ import {
 } from './remoto/acceso.js';
 import { SelectorBanco } from './remoto/banco-r2.js';
 import { IntentosLogin } from './remoto/intentos.js';
-import { cabecerasHtml, paginaError, paginaLogin, type DatosConsentimiento } from './remoto/pagina.js';
-import { ClienteSupabase, CredencialesInvalidas } from './remoto/supabase.js';
+import {
+  cabecerasHtml,
+  CAMPO_CAPTCHA,
+  paginaError,
+  paginaLogin,
+  type DatosConsentimiento,
+} from './remoto/pagina.js';
+import { CaptchaRechazado, ClienteSupabase, CredencialesInvalidas } from './remoto/supabase.js';
 import { crearServidor } from './server.js';
 
 /**
@@ -45,6 +51,8 @@ const ESCOPO = 'banqueunt';
 /** La descripción del cliente para volver a mostrar la página tras un error de login (vive con el handle) */
 const PREFIJO_CONSENTIMIENTO = 'banqueunt:consentimiento:';
 const VIDA_CONSENTIMIENTO_S = 600;
+const ERROR_CAPTCHA =
+  'No se completó la verificación de seguridad. Espera a que termine y vuelve a intentarlo.';
 
 type EnvConOAuth = Env & { OAUTH_PROVIDER: OAuthHelpers };
 
@@ -60,8 +68,22 @@ function origenDe(env: Env): string {
 }
 const supabase = (env: Env) => new ClienteSupabase({ url: env.SUPABASE_URL, anonKey: env.SUPABASE_ANON_KEY });
 
-function html(cuerpo: string, status = 200, headers?: Headers): Response {
-  return new Response(cuerpo, { status, headers: cabecerasHtml(headers) });
+function html(cuerpo: string, status = 200, headers = cabecerasHtml()): Response {
+  return new Response(cuerpo, { status, headers });
+}
+
+function htmlLogin(
+  env: Env,
+  datos: DatosConsentimiento,
+  handle: string,
+  opciones: { status?: number; headers?: Headers; error?: string; email?: string } = {},
+): Response {
+  const claveCaptcha = env.TURNSTILE_SITE_KEY;
+  return html(
+    paginaLogin(datos, handle, { ...opciones, claveCaptcha }),
+    opciones.status,
+    cabecerasHtml(opciones.headers, claveCaptcha !== ''),
+  );
 }
 
 const mcp = {
@@ -104,7 +126,7 @@ async function mostrarLogin(request: Request, env: EnvConOAuth): Promise<Respons
   await env.OAUTH_KV.put(PREFIJO_CONSENTIMIENTO + consentimiento.handle, JSON.stringify(datos), {
     expirationTtl: VIDA_CONSENTIMIENTO_S,
   });
-  return html(paginaLogin(datos, consentimiento.handle), 200, consentimiento.headers);
+  return htmlLogin(env, datos, consentimiento.handle, { headers: consentimiento.headers });
 }
 
 async function procesarLogin(request: Request, env: EnvConOAuth): Promise<Response> {
@@ -114,6 +136,7 @@ async function procesarLogin(request: Request, env: EnvConOAuth): Promise<Respon
 
   if (form.get('decision') !== 'approve') {
     const denegado = await oauth.denyConsent(request, handle);
+    await env.OAUTH_KV.delete(PREFIJO_CONSENTIMIENTO + handle);
     return new Response(null, { status: 302, headers: denegado.headers });
   }
 
@@ -125,23 +148,28 @@ async function procesarLogin(request: Request, env: EnvConOAuth): Promise<Respon
   }
   const datos = JSON.parse(guardado) as DatosConsentimiento;
   // Mismo handle: approveConsent() todavía no lo consumió, así que el alumno puede reintentar
-  const reintentar = (error: string, status = 400) =>
-    html(paginaLogin(datos, handle, { error, email }), status);
+  const reintentar = (error: string, status = 400) => htmlLogin(env, datos, handle, { status, error, email });
 
   const intentos = new IntentosLogin(env.DB);
   const ip = request.headers.get('CF-Connecting-IP') ?? 'local';
   if (!email || !password) return reintentar('Escribe tu correo y tu contraseña.');
+  const captcha = String(form.get(CAMPO_CAPTCHA) ?? '');
+  if (env.TURNSTILE_SITE_KEY && !captcha) return reintentar(ERROR_CAPTCHA);
   if (!(await intentos.permitido(email, ip))) {
     return reintentar('Demasiados intentos fallidos. Espera 15 minutos y vuelve a intentarlo.', 429);
   }
 
   let props: PropsGrant;
   try {
-    props = await autorizar(supabase(env), email, password);
+    props = await autorizar(supabase(env), email, password, captcha);
   } catch (e) {
     if (e instanceof CredencialesInvalidas) {
       await intentos.registrarFallo(email, ip);
       return reintentar('Correo o contraseña incorrectos (o la cuenta aún no confirmó su correo).', 401);
+    }
+    if (e instanceof CaptchaRechazado) {
+      console.error('authorize: Supabase rechazó el captcha');
+      return reintentar(ERROR_CAPTCHA);
     }
     if (e instanceof SinCursos) return reintentar(e.message, 403);
     throw e;

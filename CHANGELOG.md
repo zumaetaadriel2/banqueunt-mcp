@@ -6,6 +6,32 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+## [0.3.0] - 2026-12-25
+
+Every BanqueUNT course is now available from the remote server.
+
+### Added
+
+- Eight courses instead of one: Medicine I and II, Surgery I, Neurology, ENCIB, ENAM, EsSalud and Residentado (6,519 questions, 6,434 unique). Students still see only the courses of their account.
+- Support for the bank's newer explanation format, where each wrong option has a reason, key facts and the case in which it would be right. Older formats still work.
+- `BANQUEUNT_CURSOS` accepts `*` for every course in the bank. Production uses it, so new courses no longer need a deployment.
+- Connection guide for students, in Spanish (`docs/conectar.md`).
+- `scripts/excluidos.json`: optional list of bank files to leave out of the upload (empty for now).
+
+### Changed
+
+- The bank is uploaded already validated, as a light catalog plus an explanations file per course (`v2/` in the bucket). The Worker reads explanations one by one with range requests, which cuts the CPU needed to open large courses. The previous layout is still read until the new one is uploaded.
+- `npm run subir-banco` validates every question and stops if any fails. It takes the courses from `wrangler.jsonc`.
+- The 41 questions that depend on an image (37 from ENCIB, 4 from Surgery I) are not served, since the server cannot send images yet.
+
+### Fixed
+
+- Sign-in on the remote server: the page now shows the Cloudflare Turnstile captcha that BanqueUNT accounts require. Without it every sign-in was rejected as a wrong password.
+- Pressing Enter on the sign-in page connects instead of cancelling.
+- The local server could not read the current `examen-pwa` bank.
+- `repasar_temas_debiles` works without a course when several are available.
+- A course already in cache is no longer readable by a restricted bank without access to it.
+
 ## [0.2.1] - 2026-11-03
 
 The remote server is live at `https://banqueunt-mcp.zumaetaadriel2.workers.dev/mcp`.
@@ -65,7 +91,8 @@ First public release: a local MCP server over stdio for the BanqueUNT medical qu
 - Tests with Vitest, including end-to-end tests with an in-memory MCP client that check no answer key, explanation or topic leaks before grading.
 - GitHub Actions CI (lint, typecheck, Prettier, build and tests on Node 22 and 24), README and MIT license.
 
-[Unreleased]: https://github.com/zumaetaadriel2/banqueunt-mcp/compare/v0.2.1...HEAD
+[Unreleased]: https://github.com/zumaetaadriel2/banqueunt-mcp/compare/v0.3.0...HEAD
+[0.3.0]: https://github.com/zumaetaadriel2/banqueunt-mcp/compare/v0.2.1...v0.3.0
 [0.2.1]: https://github.com/zumaetaadriel2/banqueunt-mcp/compare/v0.2.0...v0.2.1
 [0.2.0]: https://github.com/zumaetaadriel2/banqueunt-mcp/compare/v0.1.0...v0.2.0
 [0.1.0]: https://github.com/zumaetaadriel2/banqueunt-mcp/releases/tag/v0.1.0

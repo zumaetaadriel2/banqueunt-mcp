@@ -2,24 +2,29 @@ import { z } from 'zod';
 
 export const LETRAS = ['A', 'B', 'C', 'D', 'E'] as const;
 
-// Formato antiguo (bancos de exámenes viejos): texto de la clave y un párrafo de descarte
-export const FundamentoAntiguo = z.strictObject({
-  correcta: z.string(),
-  descarte: z.string(),
-});
+// Por qué se descarta una alternativa: un texto o, en los bancos actuales, desglosado en el motivo, datos
+// sueltos («Uso», «Riesgo»…) y en qué caso sí sería la respuesta. "" en la clave.
+export const Descarte = z.union([
+  z.string(),
+  z.strictObject({
+    no: z.string(),
+    ficha: z.record(z.string(), z.string()).default({}),
+    si: z.string().optional(),
+  }),
+]);
 
-// Formato ampliado (fijas y bancos nuevos). `alternativas` va en el orden original de `opciones`
-// con "" en la clave; `otraPosible.opcion` también es un índice original.
-export const FundamentoAmpliado = z.strictObject({
-  idea: z.string(),
-  correcta: z.string(),
-  alternativas: z.array(z.string()),
-  recordar: z.union([z.string(), z.array(z.string())]),
-  referencia: z.string(),
+// Igual que en examen-pwa, solo `correcta` es obligatoria. Los bancos viejos traen un párrafo de
+// `descarte`; los demás, `alternativas` en el orden original de `opciones`. `otraPosible.opcion` también
+// es un índice original.
+export const Fundamento = z.strictObject({
+  correcta: z.string().min(1),
+  idea: z.string().optional(),
+  descarte: z.string().optional(),
+  alternativas: z.array(Descarte).optional(),
+  recordar: z.union([z.string(), z.array(z.string())]).optional(),
+  referencia: z.string().optional(),
   otraPosible: z.strictObject({ opcion: z.int().nonnegative(), motivo: z.string() }).optional(),
 });
-
-export const Fundamento = z.union([FundamentoAmpliado, FundamentoAntiguo]);
 
 export const Pregunta = z
   .object({
@@ -47,21 +52,19 @@ export const Pregunta = z
       ctx.addIssue({ code: 'custom', path: ['respuestaCorrecta'], message: 'Clave fuera de rango' });
     }
     const fd = q.fundamentoDetallado;
-    if ('alternativas' in fd) {
-      if (fd.alternativas.length !== q.opciones.length) {
-        ctx.addIssue({
-          code: 'custom',
-          path: ['fundamentoDetallado', 'alternativas'],
-          message: 'Debe tener una entrada por opción',
-        });
-      }
-      if (fd.otraPosible && fd.otraPosible.opcion >= q.opciones.length) {
-        ctx.addIssue({
-          code: 'custom',
-          path: ['fundamentoDetallado', 'otraPosible', 'opcion'],
-          message: 'Opción fuera de rango',
-        });
-      }
+    if (fd.alternativas && fd.alternativas.length !== q.opciones.length) {
+      ctx.addIssue({
+        code: 'custom',
+        path: ['fundamentoDetallado', 'alternativas'],
+        message: 'Debe tener una entrada por opción',
+      });
+    }
+    if (fd.otraPosible && fd.otraPosible.opcion >= q.opciones.length) {
+      ctx.addIssue({
+        code: 'custom',
+        path: ['fundamentoDetallado', 'otraPosible', 'opcion'],
+        message: 'Opción fuera de rango',
+      });
     }
   });
 
@@ -82,4 +85,18 @@ export const IndiceBancos = z.object({
 
 export type Pregunta = z.infer<typeof Pregunta>;
 export type Fundamento = z.infer<typeof Fundamento>;
+
+/**
+ * Una pregunta tal como la da una fuente. En el Worker viene del catálogo: sin la explicación (se lee
+ * aparte, con `exp`) y con lo caro ya calculado al subir el banco.
+ */
+export type PreguntaBanco = Omit<Pregunta, 'fundamentoDetallado'> & {
+  fundamentoDetallado?: Fundamento;
+  /** Ya salió antes en el curso con la misma firma */
+  repetida?: boolean;
+  /** resumenFirma(firmaPregunta(q)) */
+  h?: string;
+  /** Posición y largo en bytes dentro de explicaciones.ndjson */
+  exp?: [number, number];
+};
 export type IndiceBancos = z.infer<typeof IndiceBancos>;

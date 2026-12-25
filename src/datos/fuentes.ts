@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { Banco, IndiceBancos, type Pregunta } from './esquema.js';
+import { Banco, IndiceBancos, type Fundamento, type Pregunta, type PreguntaBanco } from './esquema.js';
 
 // Lo de este archivo corre en Node y en Cloudflare Workers; lo que lee del disco está en fuentes-node.ts.
 
@@ -9,7 +9,9 @@ export interface FuenteBanco {
   /** Cursos con preguntas en esta fuente, ya filtrados por los habilitados */
   cursos(): Promise<string[]>;
   /** Todas las preguntas publicadas de un curso (sin deduplicar) */
-  preguntas(curso: string): Promise<Pregunta[]>;
+  preguntas(curso: string): Promise<PreguntaBanco[]>;
+  /** La explicación de una pregunta, si la fuente no la trae en `preguntas` */
+  fundamento?(q: PreguntaBanco): Promise<Fundamento>;
 }
 
 export class CursoNoDisponible extends Error {
@@ -54,7 +56,7 @@ export class MuestraEmbebida implements FuenteBanco {
 
   async cursos(): Promise<string[]> {
     const ids = new Set(this.todas().map((q) => q.categoriaId));
-    return this.habilitados.filter((c) => ids.has(c));
+    return elegirCursos(this.habilitados, [...ids]);
   }
 
   async preguntas(curso: string): Promise<Pregunta[]> {
@@ -108,7 +110,8 @@ export abstract class FuenteIndexada implements FuenteBanco {
 
   async cursos(): Promise<string[]> {
     const { categorias } = await this.leerIndice();
-    return this.habilitados.filter((c) => (categorias[c]?.archivos.length ?? 0) > 0);
+    const conArchivos = Object.keys(categorias).filter((c) => categorias[c]!.archivos.length > 0);
+    return elegirCursos(this.habilitados, conArchivos);
   }
 
   preguntas(curso: string): Promise<Pregunta[]> {
@@ -157,7 +160,16 @@ export function rutaEnData(archivo: string, curso: string): string {
   return relativa;
 }
 
-/** BANQUEUNT_CURSOS: ids separados por comas; por defecto, med2_unt */
+/** En BANQUEUNT_CURSOS, todos los cursos que tenga la fuente */
+export const TODOS_LOS_CURSOS = '*';
+
+export function elegirCursos(habilitados: readonly string[], disponibles: string[]): string[] {
+  return habilitados.includes(TODOS_LOS_CURSOS)
+    ? disponibles
+    : habilitados.filter((c) => disponibles.includes(c));
+}
+
+/** BANQUEUNT_CURSOS: ids separados por comas, o «*» para todos; por defecto, med2_unt */
 export function leerCursos(valor: string | undefined): string[] {
   return (valor ?? 'med2_unt')
     .split(',')

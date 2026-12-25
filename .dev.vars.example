@@ -8,4 +8,7 @@ SUPABASE_ANON_KEY=
 CONSENT_SECRET=
 
 # URL del Worker en local (en producción va en wrangler.jsonc)
+# Clave de prueba de Turnstile: el widget se ve, pero Supabase rechaza su token. Para iniciar sesión en local,
+# usa la clave real y permite 127.0.0.1 en el widget
+TURNSTILE_SITE_KEY=1x00000000000000000000AA
 BANQUEUNT_ORIGEN=http://127.0.0.1:8787

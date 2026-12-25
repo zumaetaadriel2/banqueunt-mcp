@@ -88,7 +88,12 @@ export function registrarPrompts(server: McpServer, ctx: Contexto): void {
     },
     async ({ curso, cantidad }) => {
       const n = cantidadDe(cantidad, 10, 30);
-      const cursoElegido = curso ? await ctx.banco.resolverCurso(curso) : undefined;
+      // Sin curso y con varios disponibles, el del último simulacro: un simulacro es siempre de un curso
+      const disponibles = await ctx.banco.cursos();
+      const ultimo = (await ctx.repo.simulacrosCorregidos(ctx.usuario)).find((s) =>
+        disponibles.includes(s.curso),
+      );
+      const cursoElegido = curso ? await ctx.banco.resolverCurso(curso) : ultimo?.curso;
       const p = calcularProgreso(
         await ctx.repo.simulacrosCorregidos(ctx.usuario, cursoElegido),
         await ctx.repo.itemsRespondidos(ctx.usuario, cursoElegido),
