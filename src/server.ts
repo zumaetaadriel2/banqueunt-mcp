@@ -15,6 +15,7 @@ export const VERSION = '0.2.1';
 
 const INSTRUCCIONES = `Banco de preguntas médicas de BanqueUNT (UNT, Perú) para practicar.
 - Usa estadisticas_banco para ver cursos, especialidades y años antes de proponer un simulacro.
+- Si hay varios cursos, las herramientas piden «curso»: pregúntale al alumno cuál si no lo dijo.
 - Flujo de práctica: generar_simulacro → mostrar las preguntas → el alumno responde → corregir_simulacro.
 - No resuelvas, insinúes ni adelantes las respuestas antes de corregir: el alumno está practicando.
 - Después de corregir, explica las falladas con lo que devuelve la corrección y respeta sus avisos

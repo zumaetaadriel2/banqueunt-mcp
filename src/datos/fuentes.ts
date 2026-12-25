@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { Banco, IndiceBancos, type Pregunta } from './esquema.js';
+import { Banco, IndiceBancos, type Fundamento, type Pregunta, type PreguntaBanco } from './esquema.js';
 
 // Lo de este archivo corre en Node y en Cloudflare Workers; lo que lee del disco está en fuentes-node.ts.
 
@@ -9,7 +9,9 @@ export interface FuenteBanco {
   /** Cursos con preguntas en esta fuente, ya filtrados por los habilitados */
   cursos(): Promise<string[]>;
   /** Todas las preguntas publicadas de un curso (sin deduplicar) */
-  preguntas(curso: string): Promise<Pregunta[]>;
+  preguntas(curso: string): Promise<PreguntaBanco[]>;
+  /** La explicación de una pregunta, si la fuente no la trae en `preguntas` */
+  fundamento?(q: PreguntaBanco): Promise<Fundamento>;
 }
 
 export class CursoNoDisponible extends Error {

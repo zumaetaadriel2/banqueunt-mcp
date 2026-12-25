@@ -1,7 +1,7 @@
 import type { McpServer } from '@modelcontextprotocol/server';
 import { z } from 'zod';
-import { firmaPregunta } from '../datos/firma.js';
-import { avisosDe, letra, normalizarExplicacion } from '../datos/normalizar.js';
+import { detectorDeVistas, firmaPregunta } from '../datos/firma.js';
+import { avisosDe, letra } from '../datos/normalizar.js';
 import { filtrar } from '../dominio/busqueda.js';
 import { aPreguntaPublica, textoPregunta } from '../dominio/publico.js';
 import { corregir, elegirAlAzar } from '../dominio/simulacro.js';
@@ -68,12 +68,12 @@ export function registrarSimulacros(server: McpServer, ctx: Contexto): void {
           );
         }
 
-        const vistas = args.excluir_vistas
-          ? await ctx.repo.firmasVistas(ctx.usuario, curso)
-          : new Set<string>();
-        const noVistas = candidatas.filter((q) => !vistas.has(firmaPregunta(q)));
+        const esVista = detectorDeVistas(
+          args.excluir_vistas ? await ctx.repo.firmasVistas(ctx.usuario, curso) : new Set(),
+        );
+        const noVistas = candidatas.filter((q) => !esVista(q));
         const nuevas = elegirAlAzar(noVistas, args.cantidad, ctx.rng);
-        const yaVistas = candidatas.filter((q) => vistas.has(firmaPregunta(q)));
+        const yaVistas = candidatas.filter(esVista);
         const elegidas = [...nuevas, ...elegirAlAzar(yaVistas, args.cantidad - nuevas.length, ctx.rng)];
         await servir(elegidas.length);
 
@@ -209,14 +209,20 @@ export function registrarSimulacros(server: McpServer, ctx: Contexto): void {
         );
         const aciertos = items.filter((it) => it.correcta).length;
         const porcentaje = Math.round((aciertos / items.length) * 100);
-        const falladas = items
-          .filter((it) => !it.correcta)
-          .map((it) => ({
-            numero: it.numero,
-            pregunta_id: it.pregunta_id,
-            pregunta: it.q?.pregunta ?? '(ya no está en el banco)',
-            ...(it.q ? { explicacion: normalizarExplicacion(it.q) } : {}),
-          }));
+        const falladas = await Promise.all(
+          items
+            .filter((it) => !it.correcta)
+            .map(async (it) => {
+              // La nota ya se guardó: si una explicación no se puede leer, no se pierde la corrección
+              const explicacion = it.q ? await ctx.banco.explicar(it.q).catch(() => undefined) : undefined;
+              return {
+                numero: it.numero,
+                pregunta_id: it.pregunta_id,
+                pregunta: it.q?.pregunta ?? '(ya no está en el banco)',
+                ...(explicacion ? { explicacion } : {}),
+              };
+            }),
+        );
 
         const texto = [
           `Nota: ${aciertos}/${items.length} (${porcentaje} %)`,
@@ -274,7 +280,7 @@ export function registrarSimulacros(server: McpServer, ctx: Contexto): void {
         const q = await ctx.banco.buscarPorId(corregida.curso, pregunta_id);
         if (!q) return error(`La pregunta ${pregunta_id} ya no está en el banco.`);
         const pregunta = aPreguntaPublica(q);
-        const explicacion = normalizarExplicacion(q);
+        const explicacion = await ctx.banco.explicar(q);
         return resultado(`${textoPregunta(pregunta)}\nTema: ${q.tema}\n${textoExplicacion(explicacion)}`, {
           pregunta,
           tema: q.tema,

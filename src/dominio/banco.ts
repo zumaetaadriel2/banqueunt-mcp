@@ -1,10 +1,11 @@
-import type { Pregunta } from '../datos/esquema.js';
+import type { PreguntaBanco } from '../datos/esquema.js';
 import { deduplicar } from '../datos/firma.js';
 import { CursoNoDisponible, type FuenteBanco } from '../datos/fuentes.js';
+import { normalizarExplicacion, type Explicacion } from '../datos/normalizar.js';
 
 interface Caches {
-  unicas: Map<string, Promise<Pregunta[]>>;
-  porId: Map<string, Promise<Map<string, Pregunta>>>;
+  unicas: Map<string, Promise<PreguntaBanco[]>>;
+  porId: Map<string, Promise<Map<string, PreguntaBanco>>>;
 }
 
 /** Acceso al banco ya cargado: preguntas sin repetir y búsqueda por id, con caché por curso. */
@@ -34,20 +35,23 @@ export class Banco {
     return this.permitidos ? todos.filter((c) => this.permitidos!.includes(c)) : todos;
   }
 
-  /** Todas las publicadas, con las repetidas entre exámenes */
-  async publicadas(curso: string): Promise<Pregunta[]> {
-    if (this.permitidos && !this.permitidos.includes(curso)) {
-      throw new CursoNoDisponible(curso, await this.cursos());
-    }
-    return this.fuente.preguntas(curso);
+  /**
+   * Todas las publicadas, con las repetidas entre exámenes. Sin las que dependen de una imagen: el
+   * asistente no puede mostrarla y no se podrían responder.
+   */
+  async publicadas(curso: string): Promise<PreguntaBanco[]> {
+    await this.exigirAcceso(curso);
+    return (await this.fuente.preguntas(curso)).filter((q) => !q.imagen);
   }
 
   /** Una sola vez cada pregunta, aunque esté en varios exámenes */
-  unicas(curso: string): Promise<Pregunta[]> {
+  async unicas(curso: string): Promise<PreguntaBanco[]> {
+    await this.exigirAcceso(curso);
     return this.memo(this.caches.unicas, curso, async () => deduplicar(await this.publicadas(curso)));
   }
 
-  async buscarPorId(curso: string, id: string): Promise<Pregunta | undefined> {
+  async buscarPorId(curso: string, id: string): Promise<PreguntaBanco | undefined> {
+    await this.exigirAcceso(curso);
     const indice = await this.memo(
       this.caches.porId,
       curso,
@@ -57,7 +61,7 @@ export class Banco {
   }
 
   /** Busca una pregunta por id en todos los cursos disponibles */
-  async buscarEnCursos(id: string): Promise<Pregunta | undefined> {
+  async buscarEnCursos(id: string): Promise<PreguntaBanco | undefined> {
     for (const curso of await this.cursos()) {
       const q = await this.buscarPorId(curso, id);
       if (q) return q;
@@ -77,6 +81,20 @@ export class Banco {
     }
     if (disponibles.length === 1) return disponibles[0]!;
     throw new CursoNoDisponible('', disponibles);
+  }
+
+  /** Solo para preguntas ya corregidas: trae la clave y el fundamento */
+  async explicar(q: PreguntaBanco): Promise<Explicacion> {
+    const fundamentoDetallado = q.fundamentoDetallado ?? (await this.fuente.fundamento?.(q));
+    if (!fundamentoDetallado) throw new Error(`La pregunta ${q.id} no tiene explicación.`);
+    return normalizarExplicacion({ ...q, fundamentoDetallado });
+  }
+
+  // Antes de mirar la caché: es la misma para todos los alumnos
+  private async exigirAcceso(curso: string): Promise<void> {
+    if (this.permitidos && !this.permitidos.includes(curso)) {
+      throw new CursoNoDisponible(curso, await this.cursos());
+    }
   }
 
   private memo<T>(mapa: Map<string, Promise<T>>, curso: string, cargar: () => Promise<T>): Promise<T> {

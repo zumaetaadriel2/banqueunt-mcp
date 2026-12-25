@@ -1,19 +1,25 @@
 import { FuenteIndexada, type FuenteBanco } from '../datos/fuentes.js';
 import { Banco } from '../dominio/banco.js';
+import { BancoCatalogo, CLAVE_INDICE_V2 } from './catalogo.js';
 
 /**
  * Lo mínimo de un bucket de Cloudflare R2 que usa el Worker. El binding real (`env.BANCO`) lo cumple; los
- * tests lo imitan con un Map. Las claves reproducen data/ de examen-pwa: «index.json»,
- * «med2_unt/examenes_2021.json»… (las sube scripts/subir-banco.ts).
+ * tests lo imitan con un Map.
  */
 export interface BucketBanco {
-  get(clave: string): Promise<{ text(): Promise<string> } | null>;
+  get(
+    clave: string,
+    opciones?: { range: { offset: number; length: number } },
+  ): Promise<{ text(): Promise<string> } | null>;
   head(clave: string): Promise<{ etag: string } | null>;
 }
 
 export const CLAVE_INDICE = 'index.json';
 
-/** El banco real en un bucket privado de R2, con las mismas comprobaciones que la carpeta local */
+/**
+ * Formato anterior del bucket (v0.2): los archivos de data/ tal cual, en «index.json» y «<curso>/…». Se
+ * sigue leyendo mientras no se suba el banco preparado (catalogo.ts).
+ */
 export class BancoR2 extends FuenteIndexada {
   readonly origen = 'r2';
 
@@ -36,9 +42,9 @@ export class BancoR2 extends FuenteIndexada {
 export const RECARGA_MS = 5 * 60 * 1000;
 
 /**
- * Qué banco usa el Worker: el de R2 si ya se subió (hay index.json) o, si no, la muestra. Cada
- * RECARGA_MS compara el etag de index.json; si cambió (se subió una versión nueva), arma un Banco
- * nuevo y la caché vieja se descarta. Entre revisiones no toca el bucket.
+ * Qué banco usa el Worker: el preparado de R2 (v2/index.json), el del formato anterior (index.json) o,
+ * si no hay ninguno, la muestra. Cada RECARGA_MS compara el etag del índice; si cambió (se subió una
+ * versión nueva), arma un Banco nuevo y la caché vieja se descarta. Entre revisiones no toca el bucket.
  */
 export class SelectorBanco {
   private actual?: { banco: Banco; etag: string | null; revisado: number };
@@ -54,12 +60,19 @@ export class SelectorBanco {
     const ahora = this.ahora();
     if (this.actual && ahora - this.actual.revisado < RECARGA_MS) return this.actual.banco;
 
-    const etag = this.bucket ? ((await this.bucket.head(CLAVE_INDICE))?.etag ?? null) : null;
+    const v2 = (await this.bucket?.head(CLAVE_INDICE_V2))?.etag;
+    const v1 = v2 ? undefined : (await this.bucket?.head(CLAVE_INDICE))?.etag;
+    const etag = v2 ?? v1 ?? null;
     if (this.actual && this.actual.etag === etag) {
       this.actual.revisado = ahora;
       return this.actual.banco;
     }
-    const fuente = etag !== null && this.bucket ? new BancoR2(this.bucket, this.habilitados) : this.muestra();
+    const fuente =
+      !this.bucket || etag === null
+        ? this.muestra()
+        : v2
+          ? new BancoCatalogo(this.bucket, this.habilitados)
+          : new BancoR2(this.bucket, this.habilitados);
     this.actual = { banco: new Banco(fuente), etag, revisado: ahora };
     return this.actual.banco;
   }

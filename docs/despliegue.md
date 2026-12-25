@@ -102,14 +102,15 @@ npm run subir-banco -- --remoto --simular
 npm run subir-banco -- --remoto
 ```
 
-Solo sube los cursos de `BANQUEUNT_CURSOS` (por defecto `med2_unt`) y se detiene si el índice está desfasado
-(corre antes `node builder_banco.js --reindex` en examen-pwa). El Worker lo ve en menos de 5 minutos.
+Sube los cursos de `BANQUEUNT_CURSOS` en `wrangler.jsonc`, menos los archivos de `scripts/excluidos.json` y las
+preguntas con imagen. Valida cada pregunta y se detiene sin subir nada si alguna falla o si el índice está
+desfasado (corre antes `node builder_banco.js --reindex` en examen-pwa). El Worker lo ve en menos de 5 minutos.
 
 ## 9. Probar
 
 - **Claude.ai:** Settings → Connectors → **Add custom connector** → URL `https://banqueunt-mcp.<algo>.workers.dev/mcp`
   → Connect. Se abre la página de BanqueUNT: inicia sesión y pide «¿cuántas preguntas hay por especialidad?».
-  Debe decir `origen: r2` y 1,392 preguntas únicas en med2_unt.
+  Debe decir `origen: r2` y las mismas cifras que mostró `subir-banco`.
 - **Claude Code:**
   ```powershell
   claude mcp add --transport http banqueunt-remoto https://banqueunt-mcp.<algo>.workers.dev/mcp
@@ -132,6 +133,12 @@ Solo sube los cursos de `BANQUEUNT_CURSOS` (por defecto `med2_unt`) y se detiene
   ```powershell
   npx wrangler d1 execute banqueunt-mcp --remote --command "select usuario, count(*) llamadas, sum(case when resultado='ok' then cantidad end) preguntas, sum(resultado='limite') rechazadas from llamadas where en >= datetime('now','-7 days') group by usuario order by preguntas desc"
   ```
-- **Actualizar el banco:** después de cambiar examen-pwa, `npm run subir-banco -- --remoto`.
+- **Actualizar el banco:** después de cambiar examen-pwa, `npm run subir-banco -- --remoto --simular` y luego
+  `npm run subir-banco -- --remoto`. Cada versión va en su propia carpeta; vuelve a correrlo pasados 5 minutos
+  para borrar la que se reemplazó.
+- **Pasar del formato de la v0.2 al nuevo (una sola vez):** despliega primero, sube el banco y, cuando
+  compruebes que funciona, borra los archivos viejos:
+  `npm run subir-banco -- --remoto --borrar-formato-anterior`. Después de borrarlos, un `wrangler rollback` a la
+  v0.2 serviría solo la muestra.
 - **Volver a la versión anterior del Worker:** `npx wrangler rollback`.
 - **Cambiar el tope diario:** `BANQUEUNT_TOPE_DIARIO` en `wrangler.jsonc` y `npx wrangler deploy`.

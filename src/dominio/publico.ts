@@ -1,4 +1,4 @@
-import type { Pregunta } from '../datos/esquema.js';
+import type { PreguntaBanco } from '../datos/esquema.js';
 
 /**
  * Lo único que sale del servidor antes de corregir. Sin clave, sin fundamento y sin `tema`
@@ -15,7 +15,7 @@ export interface PreguntaPublica {
   opciones: string[];
 }
 
-export function aPreguntaPublica(q: Pregunta): PreguntaPublica {
+export function aPreguntaPublica(q: PreguntaBanco): PreguntaPublica {
   return {
     id: q.id,
     curso: q.categoriaId,

@@ -1,4 +1,4 @@
-import type { Pregunta } from '../datos/esquema.js';
+import type { PreguntaBanco } from '../datos/esquema.js';
 import { deduplicar } from '../datos/firma.js';
 
 export interface Conteo {
@@ -21,7 +21,7 @@ export interface EstadisticasCurso {
   porTema?: Conteo[];
 }
 
-function contar(preguntas: Pregunta[], clave: (q: Pregunta) => string): Conteo[] {
+function contar(preguntas: PreguntaBanco[], clave: (q: PreguntaBanco) => string): Conteo[] {
   const mapa = new Map<string, number>();
   for (const q of preguntas) mapa.set(clave(q), (mapa.get(clave(q)) ?? 0) + 1);
   return [...mapa]
@@ -31,7 +31,7 @@ function contar(preguntas: Pregunta[], clave: (q: Pregunta) => string): Conteo[]
 
 export function estadisticasCurso(
   curso: string,
-  preguntas: Pregunta[],
+  preguntas: PreguntaBanco[],
   especialidad?: string,
 ): EstadisticasCurso {
   const unicas = deduplicar(preguntas);
