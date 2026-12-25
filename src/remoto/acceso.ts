@@ -34,8 +34,9 @@ export async function autorizar(
   cliente: ClienteSupabase,
   email: string,
   password: string,
+  captcha?: string,
 ): Promise<PropsGrant> {
-  return propsDeSesion(cliente, await cliente.iniciarSesion(email, password));
+  return propsDeSesion(cliente, await cliente.iniciarSesion(email, password, captcha));
 }
 
 /**

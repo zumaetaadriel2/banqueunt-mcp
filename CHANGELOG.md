@@ -20,6 +20,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Fixed
 
+- Sign-in on the remote server: the page now shows the Cloudflare Turnstile captcha that BanqueUNT accounts require. Without it every sign-in was rejected as a wrong password.
+- Pressing Enter on the sign-in page connects instead of cancelling.
 - The local server could not read the current `examen-pwa` bank.
 - `repasar_temas_debiles` works without a course when several are available.
 - A course already in cache is no longer readable by a restricted bank without access to it.

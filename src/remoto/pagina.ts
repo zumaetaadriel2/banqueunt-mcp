@@ -13,17 +13,24 @@ export interface DatosConsentimiento {
 
 export const escapar = (valor: string): string => valor.replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
 
+/** Campo que Turnstile agrega al formulario con su token de un solo uso */
+export const CAMPO_CAPTCHA = 'cf-turnstile-response';
+const ORIGEN_CAPTCHA = 'https://challenges.cloudflare.com';
+
 /**
- * Cabeceras de toda página HTML propia: sin iframes, sin caché, sin scripts. Sin `form-action`: Chrome
+ * Cabeceras de toda página HTML propia: nadie la enmarca, sin caché y sin más scripts que el captcha. Sin `form-action`: Chrome
  * también lo aplica a la redirección que sigue al formulario, y bloquearía la vuelta al cliente OAuth.
  */
-export function cabecerasHtml(base?: Headers): Headers {
+export function cabecerasHtml(base?: Headers, captcha = false): Headers {
   const h = new Headers(base);
   h.set('Content-Type', 'text/html; charset=utf-8');
-  h.set('Content-Security-Policy', "default-src 'none'; style-src 'unsafe-inline'; frame-ancestors 'none'");
+  h.set(
+    'Content-Security-Policy',
+    `default-src 'none'; style-src 'unsafe-inline'; frame-ancestors 'none'${captcha ? `; script-src ${ORIGEN_CAPTCHA}; frame-src ${ORIGEN_CAPTCHA}` : ''}`,
+  );
   h.set('X-Frame-Options', 'DENY');
   h.set('Cache-Control', 'no-store');
-  h.set('Referrer-Policy', 'no-referrer');
+  h.set('Referrer-Policy', 'strict-origin');
   return h;
 }
 
@@ -37,7 +44,8 @@ const ESTILO = `
   .error { background: #fdecec; border-left: 4px solid #d93025; padding: 10px 12px; border-radius: 6px; }
   label { display: block; margin: 14px 0 4px; font-weight: 600; }
   input[type=email], input[type=password] { width: 100%; box-sizing: border-box; padding: 10px; border: 1px solid #c5cad3; border-radius: 8px; font-size: 1rem; }
-  .botones { display: flex; gap: 10px; margin-top: 20px; }
+  .cf-turnstile { margin-top: 18px; }
+  .botones { display: flex; flex-direction: row-reverse; gap: 10px; margin-top: 20px; }
   button { flex: 1; padding: 11px; border-radius: 8px; border: 1px solid #c5cad3; background: #fff; font-size: 1rem; cursor: pointer; }
   button.principal { background: #1a5fd0; border-color: #1a5fd0; color: #fff; }
   small { color: #5b6475; }
@@ -64,7 +72,7 @@ function documento(titulo: string, cuerpo: string): string {
 export function paginaLogin(
   datos: DatosConsentimiento,
   handle: string,
-  opciones: { error?: string; email?: string } = {},
+  opciones: { error?: string; email?: string; claveCaptcha?: string } = {},
 ): string {
   const nombre = escapar(datos.clientName);
   const origen = datos.clientDomain
@@ -87,9 +95,16 @@ ${opciones.error ? `<p class="error" role="alert">${escapar(opciones.error)}</p>
   <input id="email" name="email" type="email" autocomplete="username" required value="${escapar(opciones.email ?? '')}">
   <label for="password">Contraseña</label>
   <input id="password" name="password" type="password" autocomplete="current-password" required>
+${
+  opciones.claveCaptcha
+    ? `  <div class="cf-turnstile" data-sitekey="${escapar(opciones.claveCaptcha)}" data-language="es" data-size="flexible"></div>
+  <script src="${ORIGEN_CAPTCHA}/turnstile/v0/api.js" async defer></script>`
+    : ''
+}
+  <!-- «Conectar» va primero: al pulsar Enter el navegador usa el primer botón del formulario -->
   <div class="botones">
-    <button type="submit" name="decision" value="deny" formnovalidate>Cancelar</button>
     <button type="submit" name="decision" value="approve" class="principal">Conectar</button>
+    <button type="submit" name="decision" value="deny" formnovalidate>Cancelar</button>
   </div>
 </form>
 <p><small>Tu contraseña solo se usa para iniciar sesión en BanqueUNT; no se guarda.</small></p>`,

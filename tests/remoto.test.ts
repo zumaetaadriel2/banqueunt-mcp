@@ -6,7 +6,7 @@ import { D1ProgresoRepo } from '../src/persistencia/d1.js';
 import { autorizar, leerPropsAcceso, propsPublicas, renovarAcceso, SinCursos } from '../src/remoto/acceso.js';
 import { IntentosLogin, MAX_FALLOS_POR_CORREO, MAX_FALLOS_POR_IP } from '../src/remoto/intentos.js';
 import { cabecerasHtml, paginaError, paginaLogin } from '../src/remoto/pagina.js';
-import { ClienteSupabase, CredencialesInvalidas } from '../src/remoto/supabase.js';
+import { CaptchaRechazado, ClienteSupabase, CredencialesInvalidas } from '../src/remoto/supabase.js';
 import { crearServidor } from '../src/server.js';
 import { d1EnMemoria } from './d1-falso.js';
 import { pregunta } from './helpers.js';
@@ -53,6 +53,18 @@ describe('ClienteSupabase', () => {
     expect(JSON.parse(String(pedidos[0]!.init.body))).toEqual({
       email: 'ana@unitru.edu.pe',
       password: 'secreta',
+    });
+  });
+
+  it('envía el token del captcha, y un captcha rechazado no es una contraseña mala', async () => {
+    const { cliente, pedidos } = supabaseFalso({
+      'grant_type=password': { status: 400, cuerpo: { code: 400, error_code: 'captcha_failed' } },
+    });
+    await expect(cliente.iniciarSesion('a@b.pe', 'x', 'token-1')).rejects.toBeInstanceOf(CaptchaRechazado);
+    expect(JSON.parse(String(pedidos[0]!.init.body))).toEqual({
+      email: 'a@b.pe',
+      password: 'x',
+      gotrue_meta_security: { captcha_token: 'token-1' },
     });
   });
 
@@ -237,6 +249,21 @@ describe('página de login', () => {
     );
     expect(html).toContain('tu computadora');
     expect(html).toContain('Publicada por <strong>claude.ai</strong>');
+  });
+
+  it('Enter conecta: el primer botón del formulario es «Conectar»', () => {
+    const botones = paginaLogin(datos, 'h').match(/<button[^>]*value="(\w+)"/g)!;
+    expect(botones[0]).toContain('approve');
+    expect(botones[1]).toContain('deny');
+  });
+
+  it('muestra el captcha solo con clave, y la CSP solo permite su origen', () => {
+    expect(paginaLogin(datos, 'h')).not.toContain('turnstile/');
+    expect(cabecerasHtml().get('Content-Security-Policy')).not.toContain('script-src');
+    expect(paginaLogin(datos, 'h', { claveCaptcha: 'clave"x' })).toContain('data-sitekey="clave&#34;x"');
+    const csp = cabecerasHtml(undefined, true).get('Content-Security-Policy');
+    expect(csp).toContain('script-src https://challenges.cloudflare.com;');
+    expect(csp).toContain('frame-src https://challenges.cloudflare.com');
   });
 
   it('las páginas no se pueden enmarcar ni guardar en caché', () => {
