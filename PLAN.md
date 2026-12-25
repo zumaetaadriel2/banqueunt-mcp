@@ -121,7 +121,7 @@ Los aciertos por tema se calculan con un join contra el banco cargado. La ruta d
 - [x] Generar `muestra.json` con un script (`scripts/crear-muestra.ts`), unas 30 preguntas de `med2_unt`:
   - **Solo** de exámenes antiguos (`examenes_<año>.json`)
   - Con clave oficial: sin `claveOficial: false`
-  - **Nunca** de `prioritarias_*`, que es contenido de pago (y «Fijas Grupo C» es de un autor externo, con permiso solo para la app). También se excluyen las que tienen `prioritaria: true` o el mismo enunciado que una prioritaria
+  - **Nunca** de `prioritarias_*`, que es contenido de pago (y «Fijas Grupo C» es de un autor externo, no va en la muestra pública). También se excluyen las que tienen `prioritaria: true` o el mismo enunciado que una prioritaria
 - [x] `MuestraLocal` y `CarpetaLocal`. `CarpetaLocal` lee `index.json → categorias[curso].archivos` y comprueba las huellas de `versiones`
 - [x] Firma de deduplicación (portada de `questionSignature()` de `app.js`), para usarla en los conteos y en los simulacros
 
@@ -175,6 +175,15 @@ Los aciertos por tema se calculan con un join contra el banco cargado. La ruta d
 - [ ] Publicar en npm (`npx banqueunt-mcp`), que funciona en modo muestra o carpeta local
 
 ---
+
+### Fase 7: Los ocho cursos de la web
+
+- [x] Leer el formato desglosado de `alternativas` (`{ no, ficha, si }`) que usa la web desde diciembre de 2026, sin dejar de leer los anteriores
+- [x] Banco preparado para el Worker: catálogo ligero y explicaciones por rangos (`src/remoto/catalogo.ts`), en `v2/` del bucket
+- [x] `subir-banco` valida cada pregunta antes de subir y omite las preguntas con imagen y lo que liste `scripts/excluidos.json` (vacío: «Fijas Grupo C» se incluye por decisión del mantenedor, 2026-12-25)
+- [ ] Desplegar, subir el banco nuevo y borrar el formato anterior (docs/despliegue.md, «Actualizar el banco»)
+- [ ] Confirmar los permisos del material de Qx Medic y Usamedic (EsSalud y Residentado) para usarlo en el MCP
+- [ ] Preguntas con imagen (37 de ENCIB y 4 de Cirugía I)
 
 ### Mejoras futuras
 

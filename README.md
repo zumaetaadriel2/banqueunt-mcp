@@ -4,7 +4,9 @@
 ![Node](https://img.shields.io/badge/node-%E2%89%A5%2022.13-339933)
 ![License](https://img.shields.io/badge/license-MIT-blue)
 
-An [MCP](https://modelcontextprotocol.io) server that connects the **BanqueUNT** medical question bank (1,400+ exam questions from the Universidad Nacional de Trujillo, Peru) to AI assistants such as Claude, Cursor and VS Code Copilot.
+An [MCP](https://modelcontextprotocol.io) server that connects the **BanqueUNT** medical question bank (Universidad Nacional de Trujillo, Peru) to AI assistants such as Claude, Cursor and VS Code Copilot.
+
+The remote server covers **6,519 questions (6,434 unique) across eight courses**: Medicine I and II, Surgery I and Neurology (UNT), plus ENCIB, ENAM, EsSalud and Residentado, the Peruvian national exams. It is a December 2026 snapshot of the bank behind the [BanqueUNT web app](https://banqueunt.com), which has 6,560. The 41 missing questions (37 from ENCIB, 4 from Surgery I) depend on an image, and the server does not serve images yet.
 
 Students can search questions, take mock exams, get graded with detailed explanations and track their weak topics, all from a chat with their favorite assistant. The server is built so the assistant **cannot see the answer key before grading**, so the practice stays honest.
 
@@ -163,7 +165,8 @@ tests/              Vitest: unit tests + end-to-end tests with a real MCP client
 ## Design decisions
 
 - **No answer leaks before grading.** Every pre-grading output goes through a single function, `aPreguntaPublica()`, which removes the key, the explanation and also the _topic_ (a topic such as "Digoxin toxicity" gives the answer away). Integration tests serialize the response of every tool and fail if any of that appears.
-- **Two explanation formats, one output.** The bank mixes an old `{correcta, descarte}` format with a richer one (key idea, why each option is wrong, what to remember, reference). Both are validated with a zod union and normalized into a single `Explicacion`.
+- **Several explanation formats, one output.** Older questions explain the wrong options in one paragraph; newer ones break each option down into why it is wrong, key facts and when it would be right. All are validated with zod and normalized into a single `Explicacion`.
+- **Fits the Workers free plan.** Each course is uploaded as a light catalog plus an explanations file that is read one question at a time with R2 range requests, so opening the largest course (about 3,000 questions) takes milliseconds of CPU.
 - **Deduplication.** The same question often appears in several exams. A signature over the normalized stem and sorted options (ported from the original app) keeps counts and mock exams free of repeats.
 - **Bank protection.** Searches return at most 20 questions per call, an optional daily cap limits how many questions a user can receive, and every call is logged (`npm run uso`) to spot bulk extraction.
 - **Async persistence interface.** `ProgresoRepo` is async so the local SQLite implementation and the planned Cloudflare D1 one share the same contract.
@@ -181,7 +184,7 @@ npm run uso -- 7    # calls and questions served per user in the last 7 days
 ## Roadmap
 
 - Test more clients (Cursor, ChatGPT, Gemini) against the remote server.
-- More courses (ENCIB, Residentado) and images.
+- The 41 questions with images.
 - `npx banqueunt-mcp` on npm.
 
 ## License

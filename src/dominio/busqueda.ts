@@ -1,4 +1,4 @@
-import type { Pregunta } from '../datos/esquema.js';
+import type { PreguntaBanco } from '../datos/esquema.js';
 
 export interface Filtros {
   especialidades?: string[];
@@ -20,7 +20,7 @@ export function normalizarTexto(t: string): string {
     .trim();
 }
 
-export function filtrar(preguntas: Pregunta[], f: Filtros): Pregunta[] {
+export function filtrar(preguntas: PreguntaBanco[], f: Filtros): PreguntaBanco[] {
   const especialidades = f.especialidades?.length ? new Set(f.especialidades.map(normalizarTexto)) : null;
   const anios = f.anios?.length ? new Set(f.anios.map(normalizarTexto)) : null;
   const temas = f.temas?.length ? f.temas.map(normalizarTexto) : null;

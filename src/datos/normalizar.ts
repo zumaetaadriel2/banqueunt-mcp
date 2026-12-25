@@ -1,4 +1,4 @@
-import { LETRAS, type Pregunta } from './esquema.js';
+import { LETRAS, type Pregunta, type PreguntaBanco } from './esquema.js';
 
 /** Explicación de una pregunta en un único formato, sea cual sea el del banco. */
 export interface Explicacion {
@@ -6,8 +6,11 @@ export interface Explicacion {
   clave: string;
   idea?: string;
   correcta: string;
-  /** Por qué se descarta cada alternativa incorrecta (formato ampliado), con su letra original */
-  alternativas: { letra: string; motivo: string }[];
+  /**
+   * Por qué se descarta cada alternativa incorrecta (formato ampliado), con su letra original, datos
+   * sueltos sobre ella (`ficha`) y en qué caso sí sería la respuesta (`seriaSi`)
+   */
+  alternativas: { letra: string; motivo: string; ficha?: Record<string, string>; seriaSi?: string }[];
   /** Párrafo de descarte tal cual (formato antiguo) */
   descarte?: string;
   recordar: string[];
@@ -23,7 +26,7 @@ export function letra(indice: number): string {
   return LETRAS[indice] ?? String(indice + 1);
 }
 
-export function avisosDe(q: Pregunta): string[] {
+export function avisosDe(q: PreguntaBanco): string[] {
   const avisos: string[] = [];
   if (q.claveOficial === false) avisos.push(AVISO_CLAVE_NO_OFICIAL);
   if (q.fundamentoGenerado === true) avisos.push(AVISO_GENERADO_IA);
@@ -34,24 +37,25 @@ export function normalizarExplicacion(q: Pregunta): Explicacion {
   const fd = q.fundamentoDetallado;
   const base = { clave: letra(q.respuestaCorrecta), correcta: fd.correcta, avisos: avisosDe(q) };
 
-  if (!('alternativas' in fd)) {
-    return { ...base, formato: 'antiguo', alternativas: [], descarte: fd.descarte, recordar: [] };
-  }
-
-  const alternativas = fd.alternativas
-    .map((motivo, i) => ({ letra: letra(i), motivo: motivo.trim(), i }))
-    .filter((a) => a.i !== q.respuestaCorrecta && a.motivo !== '')
-    .map(({ letra, motivo }) => ({ letra, motivo }));
-
-  const recordar = (Array.isArray(fd.recordar) ? fd.recordar : [fd.recordar])
+  const recordar = (Array.isArray(fd.recordar) ? fd.recordar : [fd.recordar ?? ''])
     .map((r) => r.trim())
     .filter(Boolean);
 
   return {
     ...base,
-    formato: 'ampliado',
-    idea: fd.idea,
-    alternativas,
+    formato: fd.alternativas ? 'ampliado' : 'antiguo',
+    idea: fd.idea || undefined,
+    alternativas: (fd.alternativas ?? []).flatMap((a, i) => {
+      const { no, ficha, si } = typeof a === 'string' ? { no: a, ficha: {}, si: undefined } : a;
+      if (i === q.respuestaCorrecta || no.trim() === '') return [];
+      return {
+        letra: letra(i),
+        motivo: no.trim(),
+        ...(Object.keys(ficha).length > 0 ? { ficha } : {}),
+        ...(si?.trim() ? { seriaSi: si.trim() } : {}),
+      };
+    }),
+    descarte: fd.descarte || undefined,
     recordar,
     referencia: fd.referencia || undefined,
     otraPosible: fd.otraPosible

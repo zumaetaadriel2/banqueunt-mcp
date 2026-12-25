@@ -6,7 +6,11 @@ import { ejecutar, resultado, type Contexto } from './contexto.js';
 const Conteo = z.object({ nombre: z.string(), preguntas: z.int() });
 
 const Salida = z.object({
-  origen: z.string().describe('De dónde salen las preguntas: "muestra" (pública) o "carpeta" (banco local)'),
+  origen: z
+    .string()
+    .describe(
+      'De dónde salen las preguntas: "muestra" (pública), "carpeta" (banco local) o "r2" (servidor remoto)',
+    ),
   cursos: z.array(
     z.object({
       curso: z.string(),
