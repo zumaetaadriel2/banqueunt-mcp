@@ -1,6 +1,6 @@
 import { z } from 'zod';
 import { Fundamento, type PreguntaBanco } from '../datos/esquema.js';
-import { CursoNoDisponible, type FuenteBanco } from '../datos/fuentes.js';
+import { CursoNoDisponible, elegirCursos, type FuenteBanco } from '../datos/fuentes.js';
 import type { BucketBanco } from './banco-r2.js';
 
 /**
@@ -51,7 +51,7 @@ export class BancoCatalogo implements FuenteBanco {
 
   async cursos(): Promise<string[]> {
     const { cursos } = await this.leerIndice();
-    return this.habilitados.filter((c) => cursos[c] !== undefined);
+    return elegirCursos(this.habilitados, Object.keys(cursos));
   }
 
   preguntas(curso: string): Promise<PreguntaBanco[]> {

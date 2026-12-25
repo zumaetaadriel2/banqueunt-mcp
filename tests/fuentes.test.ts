@@ -45,6 +45,12 @@ describe('CarpetaLocal', () => {
     await expect(fuente.preguntas('med2_unt')).rejects.toBeInstanceOf(CursoNoDisponible);
   });
 
+  it('con «*» ofrece todos los que tengan archivos, y solo esos', async () => {
+    const fuente = new CarpetaLocal(await carpetaDePrueba(), ['*']);
+    expect(await fuente.cursos()).toEqual(['med2_unt']);
+    await expect(fuente.preguntas('encib')).rejects.toBeInstanceOf(CursoNoDisponible);
+  });
+
   it('avisa si un archivo no coincide con su huella', async () => {
     const avisos: string[] = [];
     const fuente = new CarpetaLocal(await carpetaDePrueba(false), ['med2_unt'], (m) => avisos.push(m));

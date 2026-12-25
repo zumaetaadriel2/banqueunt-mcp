@@ -176,6 +176,15 @@ describe('banco preparado (v2)', () => {
     });
   });
 
+  it('con «*», un curso nuevo aparece al subirlo, pero solo a quien lo tiene en su cuenta', async () => {
+    const encib = lote.map((q) => ({ ...q, categoriaId: 'encib' }));
+    const { bucket } = bucketFalso(await preparado('encib', encib));
+    const banco = new Banco(new BancoCatalogo(bucket, ['*']));
+    expect(await banco.cursos()).toEqual(['encib']);
+    expect(await banco.restringido(['med2_unt']).cursos()).toEqual([]);
+    await expect(banco.restringido(['med2_unt']).unicas('encib')).rejects.toThrow(/no está disponible/);
+  });
+
   it('el selector prefiere el banco preparado al del formato anterior', async () => {
     const { bucket } = bucketFalso({ ...(await bancoSubido()), ...(await preparado('med2_unt', lote)) });
     const banco = await new SelectorBanco(bucket, ['med2_unt'], () => new MuestraEmbebida([], [])).banco();

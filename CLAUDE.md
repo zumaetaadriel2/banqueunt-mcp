@@ -25,7 +25,7 @@ npm run subir-banco -- --simular # plan de subida del banco real (BANQUEUNT_DATA
 npx @modelcontextprotocol/inspector --cli -e BANQUEUNT_DB=<temporal> node dist/index.js --method tools/list
 ```
 
-Variables: `BANQUEUNT_DATA` (carpeta `data/` de examen-pwa; sin ella se usa la muestra), `BANQUEUNT_CURSOS` (por defecto `med2_unt`), `BANQUEUNT_DB` (SQLite del progreso; por defecto `%LOCALAPPDATA%\banqueunt-mcp\progreso.db`), `BANQUEUNT_TOPE_DIARIO` (preguntas por usuario al día; vacío o 0 = sin tope, lo normal en local). Para pruebas, apunta `BANQUEUNT_DB` a un archivo temporal y bórralo al terminar: no mezcles pruebas con el progreso real del usuario. MCP Inspector no hereda las variables de entorno: pásalas con `-e`.
+Variables: `BANQUEUNT_DATA` (carpeta `data/` de examen-pwa; sin ella se usa la muestra), `BANQUEUNT_CURSOS` (ids separados por comas o `*` para todos; por defecto `med2_unt`; en producción, `*`), `BANQUEUNT_DB` (SQLite del progreso; por defecto `%LOCALAPPDATA%\banqueunt-mcp\progreso.db`), `BANQUEUNT_TOPE_DIARIO` (preguntas por usuario al día; vacío o 0 = sin tope, lo normal en local). Para pruebas, apunta `BANQUEUNT_DB` a un archivo temporal y bórralo al terminar: no mezcles pruebas con el progreso real del usuario. MCP Inspector no hereda las variables de entorno: pásalas con `-e`.
 
 Después de `npm run build`, el servidor ya conectado sigue con el código viejo: hay que abrir una sesión nueva de Claude Code o reconectar con `/mcp`.
 

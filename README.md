@@ -6,7 +6,7 @@
 
 An [MCP](https://modelcontextprotocol.io) server that connects the **BanqueUNT** medical question bank (Universidad Nacional de Trujillo, Peru) to AI assistants such as Claude, Cursor and VS Code Copilot.
 
-The remote server covers **6,519 questions (6,434 unique) across eight courses**: Medicine I and II, Surgery I and Neurology (UNT), plus ENCIB, ENAM, EsSalud and Residentado, the Peruvian national exams. It is a December 2026 snapshot of the bank behind the [BanqueUNT web app](https://banqueunt.com), which has 6,560. The 41 missing questions (37 from ENCIB, 4 from Surgery I) depend on an image, and the server does not serve images yet.
+The remote server covers **every question in the [BanqueUNT web app](https://banqueunt.com), in all its courses**, except those that depend on an image: UNT courses such as Medicine, Surgery and Neurology, and the Peruvian national exams (ENCIB, ENAM, EsSalud and Residentado).
 
 Students can search questions, take mock exams, get graded with detailed explanations and track their weak topics, all from a chat with their favorite assistant. The server is built so the assistant **cannot see the answer key before grading**, so the practice stays honest.
 
@@ -41,13 +41,15 @@ Every tool declares an input and output schema with zod and returns `structuredC
 
 ## Use it remotely (BanqueUNT students)
 
+**[Guía paso a paso en español](docs/conectar.md)**
+
 The server is deployed on Cloudflare Workers. If you have a BanqueUNT account, you don't need to install anything: add this URL as a connector in your MCP client and sign in with your BanqueUNT email and password.
 
 ```text
 https://banqueunt-mcp.zumaetaadriel2.workers.dev/mcp
 ```
 
-- **Claude.ai** (web, desktop and mobile): Settings → Connectors → **Add custom connector** → paste the URL → Connect.
+- **Claude.ai** (web, desktop and mobile): Customize → Connectors → **Add custom connector** → paste the URL → Connect.
 - **Claude Code:** `claude mcp add --transport http banqueunt https://banqueunt-mcp.zumaetaadriel2.workers.dev/mcp`, then `/mcp` → `banqueunt` → Authenticate.
 - **Cursor, VS Code** and other clients that support remote MCP servers with OAuth: add it as a Streamable HTTP server with the same URL.
 
@@ -127,7 +129,7 @@ All settings are environment variables, passed through the `env` field of your c
 | Variable                | Default                                    | Description                                                                      |
 | ----------------------- | ------------------------------------------ | -------------------------------------------------------------------------------- |
 | `BANQUEUNT_DATA`        | _(unset: bundled sample)_                  | Path to a local bank folder containing `index.json`. File hashes are verified.   |
-| `BANQUEUNT_CURSOS`      | `med2_unt`                                 | Enabled courses, comma separated.                                                |
+| `BANQUEUNT_CURSOS`      | `med2_unt`                                 | Enabled courses, comma separated, or `*` for all.                                |
 | `BANQUEUNT_DB`          | `%LOCALAPPDATA%\banqueunt-mcp\progreso.db` | SQLite file for mock exams and progress (`~/.local/share/…` on Linux and macOS). |
 | `BANQUEUNT_TOPE_DIARIO` | _(unset: no limit)_                        | Maximum questions a user can receive per day (resets at midnight, Peru time).    |
 
@@ -184,7 +186,7 @@ npm run uso -- 7    # calls and questions served per user in the last 7 days
 ## Roadmap
 
 - Test more clients (Cursor, ChatGPT, Gemini) against the remote server.
-- The 41 questions with images.
+- Questions with images.
 - `npx banqueunt-mcp` on npm.
 
 ## License
